@@ -133,6 +133,15 @@ app.post('/api/chat', async (req, res) => {
       }
     }
   }
+  if (needsWeb) {
+    return res.json({
+      success: true,
+      text: 'I could not verify current information from live sources. Please try again later.',
+      webGrounded: false,
+      sources: [],
+      answeredAt: now,
+    });
+  }
   return res.status(503).json({ success: false, error: 'AI unavailable' });
 });
 

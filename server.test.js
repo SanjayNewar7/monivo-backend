@@ -58,3 +58,23 @@ test('chat sends search tool only when current facts are required', async () => 
     server.close();
   }
 });
+
+test('failed live search returns an honest unverified answer', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 400 });
+  const server = app.listen(0);
+  try {
+    await new Promise((resolve) => server.once('listening', resolve));
+    const response = await originalFetch(`http://127.0.0.1:${server.address().port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt: 'What is the exchange rate today?', financialContext: {} }),
+    });
+    const answer = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(answer.webGrounded, false);
+    assert.deepEqual(answer.sources, []);
+  } finally {
+    global.fetch = originalFetch;
+    server.close();
+  }
+});
